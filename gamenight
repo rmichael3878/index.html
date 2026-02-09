@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Add Meeting to Outlook</title>
+</head>
+<body>
+  <p>Preparing your calendar event…</p>
+
+  <script>
+    function getFirstWednesday(year, month) {
+      // month is 0-based
+      const firstDay = new Date(year, month, 1);
+      const dayOfWeek = firstDay.getDay(); // Sunday = 0
+      const offset = (3 - dayOfWeek + 7) % 7; // Wednesday = 3
+      return new Date(year, month, 1 + offset);
+    }
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+
+    // First Wednesday of this month
+    let meetingDate = getFirstWednesday(year, month);
+
+    // If today is on or after it, move to next month
+    if (now >= meetingDate) {
+      const nextMonth = new Date(year, month + 1, 1);
+      meetingDate = getFirstWednesday(
+        nextMonth.getFullYear(),
+        nextMonth.getMonth()
+      );
+    }
+
+    // Set meeting times (adjust as needed)
+    const start = new Date(meetingDate);
+    start.setHours(10, 0, 0); // 10:00 AM local
+    const end = new Date(start);
+    end.setHours(start.getHours() + 1); // 1-hour meeting
+
+    function formatICSDate(date) {
+      return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    }
+
+    const icsContent = `
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//QR Meeting//EN
+BEGIN:VEVENT
+UID:${Date.now()}@qr-meeting
+DTSTAMP:${formatICSDate(new Date())}
+DTSTART:${formatICSDate(start)}
+DTEND:${formatICSDate(end)}
+SUMMARY:Your Meeting Title
+LOCATION:Your Location
+DESCRIPTION:Added via QR code
+END:VEVENT
+END:VCALENDAR
+`.trim();
+
+    const blob = new Blob([icsContent], { type: 'text/calendar' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'meeting.ics';
+    document.body.appendChild(link);
+    link.click();
+
+    URL.revokeObjectURL(url);
+  </script>
+</body>
+</html>
